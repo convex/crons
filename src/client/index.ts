@@ -7,10 +7,14 @@ import {
   type SchedulableFunctionReference,
 } from "convex/server";
 import type { ComponentApi } from "../component/_generated/component.js";
-import type { CronInfo, Schedule } from "../component/public.js";
+import type {
+  CronInfo,
+  RescheduleFrom,
+  Schedule,
+} from "../component/public.js";
 import type { ActionCtx, MutationCtx, QueryCtx } from "./utils.js";
 
-export type { CronInfo };
+export type { CronInfo, RescheduleFrom, Schedule };
 
 export class Crons {
   /**
