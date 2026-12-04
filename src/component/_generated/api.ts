@@ -9,6 +9,7 @@
  */
 
 import type * as public_ from "../public.js";
+import type * as schedule from "../schedule.js";
 
 import type {
   ApiFromModules,
@@ -19,6 +20,7 @@ import { anyApi, componentsGeneric } from "convex/server";
 
 const fullApi: ApiFromModules<{
   public: typeof public_;
+  schedule: typeof schedule;
 }> = anyApi as any;
 
 /**
