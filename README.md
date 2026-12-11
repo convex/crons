@@ -27,6 +27,20 @@ const hourly = await crons.register(
 );
 ```
 
+By default, each subsequent run is calculated relative to the previous job's
+scheduled time (`rescheduleFrom: "lastScheduled"`). To calculate subsequent runs
+from the current system time instead (avoiding catch-up walks after downtime or
+delayed executions), pass `rescheduleFrom: "currentTime"` in the schedule:
+
+```ts
+await crons.register(
+  ctx,
+  { kind: "interval", ms: 3600000, rescheduleFrom: "currentTime" },
+  internal.example.logStuff,
+  { message: "hourly cron from now" },
+);
+```
+
 It supports intervals in milliseconds as well as cron schedules with the same
 format as the unix `cron` command:
 
