@@ -41,8 +41,17 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
           id: string;
           name?: string;
           schedule:
-            | { kind: "interval"; ms: number }
-            | { cronspec: string; kind: "cron"; tz?: string };
+            | {
+                kind: "interval";
+                ms: number;
+                rescheduleFrom?: "lastScheduled" | "currentTime";
+              }
+            | {
+                cronspec: string;
+                kind: "cron";
+                rescheduleFrom?: "lastScheduled" | "currentTime";
+                tz?: string;
+              };
         } | null,
         Name
       >;
@@ -56,8 +65,17 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
           id: string;
           name?: string;
           schedule:
-            | { kind: "interval"; ms: number }
-            | { cronspec: string; kind: "cron"; tz?: string };
+            | {
+                kind: "interval";
+                ms: number;
+                rescheduleFrom?: "lastScheduled" | "currentTime";
+              }
+            | {
+                cronspec: string;
+                kind: "cron";
+                rescheduleFrom?: "lastScheduled" | "currentTime";
+                tz?: string;
+              };
         }>,
         Name
       >;
@@ -69,8 +87,17 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
           functionHandle: string;
           name?: string;
           schedule:
-            | { kind: "interval"; ms: number }
-            | { cronspec: string; kind: "cron"; tz?: string };
+            | {
+                kind: "interval";
+                ms: number;
+                rescheduleFrom?: "lastScheduled" | "currentTime";
+              }
+            | {
+                cronspec: string;
+                kind: "cron";
+                rescheduleFrom?: "lastScheduled" | "currentTime";
+                tz?: string;
+              };
         },
         string,
         Name

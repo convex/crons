@@ -12,37 +12,16 @@ import {
 } from "./_generated/server.js";
 import { internal } from "./_generated/api.js";
 import type { Doc, Id } from "./_generated/dataModel.js";
-import parser from "cron-parser";
 import schema from "./schema.js";
+import {
+  calculateNextRun,
+  getRescheduleBaseDate,
+  validateSchedule,
+  type RescheduleFrom,
+  type Schedule,
+} from "./schedule.js";
 
-// TODO (james): should we add helpers for minutely, hourly, etc schedules?
-export type Schedule =
-  | {
-      /** A schedule using a cron specification string. */
-      kind: "cron";
-      /**
-       * A cron specification string.
-       * ```
-       *  *  *  *  *  *  *
-       *  ┬  ┬  ┬  ┬  ┬  ┬
-       *  │  │  │  │  │  |
-       *  │  │  │  │  │  └── day of week (0 - 7, 1L - 7L) (0 or 7 is Sun)
-       *  │  │  │  │  └───── month (1 - 12)
-       *  │  │  │  └──────── day of month (1 - 31, L)
-       *  │  │  └─────────── hour (0 - 23)
-       *  │  └────────────── minute (0 - 59)
-       *  └───────────────── second (0 - 59, optional)
-       * ```
-       */
-      cronspec: string;
-      tz?: string; // Optional timezone, e.g. "America/New_York".
-    }
-  | {
-      /** A schedule using an interval in milliseconds. */
-      kind: "interval";
-      /** The interval in milliseconds. */
-      ms: number;
-    };
+export type { RescheduleFrom, Schedule };
 const scheduleValidator = schema.tables.crons.validator.fields.schedule;
 
 export type CronInfo = {
@@ -107,44 +86,19 @@ export const register = mutation({
   },
 });
 
-function validateSchedule(schedule: Schedule) {
-  if (schedule.kind === "interval" && schedule.ms < 1000) {
-    throw new Error("Interval must be >= 1000ms");
-  }
-  if (schedule.kind === "cron") {
-    try {
-      parser.parseExpression(schedule.cronspec, { tz: schedule.tz });
-    } catch {
-      throw new Error(`Invalid cronspec: "${schedule.cronspec}"`);
-    }
-  }
-}
-
 async function scheduleNextRun(
   ctx: MutationCtx,
   id: Id<"crons">,
-  lastScheduled: Date,
+  baseDate: Date,
   schedule: Schedule,
 ) {
-  const nextRun = calculateNextRun(lastScheduled, schedule);
+  const nextRun = calculateNextRun(baseDate, schedule);
   const schedulerJobId = await ctx.scheduler.runAt(
     nextRun,
     internal.public.rescheduler,
     { id },
   );
   await ctx.db.patch("crons", id, { schedulerJobId });
-}
-
-function calculateNextRun(lastScheduled: Date, schedule: Schedule): Date {
-  if (schedule.kind === "interval") {
-    return new Date(lastScheduled.getTime() + schedule.ms);
-  } else {
-    const cron = parser.parseExpression(schedule.cronspec, {
-      currentDate: lastScheduled,
-      tz: schedule.tz,
-    });
-    return cron.next().toDate();
-  }
 }
 
 /**
@@ -310,11 +264,10 @@ export const rescheduler = internalMutation({
       await ctx.db.patch("crons", id, { executionJobId });
     }
 
-    await scheduleNextRun(
-      ctx,
-      id,
-      new Date(schedulerJob.scheduledTime),
+    const baseDate = getRescheduleBaseDate(
+      schedulerJob.scheduledTime,
       cronJob.schedule,
     );
+    await scheduleNextRun(ctx, id, baseDate, cronJob.schedule);
   },
 });
